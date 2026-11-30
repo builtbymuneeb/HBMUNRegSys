@@ -158,6 +158,23 @@ test('an admin viewing as a delegate sees that delegate’s certificate', functi
         ->and(Certificate::ownedBy(certificateStaff(UserRole::Admin))->count())->toBe(0);
 });
 
+test('an admin viewing as a delegate can download that delegate’s certificate without marking it downloaded', function () {
+    $template = readyTemplate();
+    $delegate = certificateDelegate();
+    app(AddCertificateRecipients::class)->handle($template);
+    $certificate = Certificate::sole();
+    $certificate->update(['released_at' => now()]);
+    $admin = certificateStaff(UserRole::Admin);
+
+    $this->actingAs($admin)
+        ->post(route('role-preview.store'), ['role' => UserRole::Delegate->value, 'delegate' => $delegate->id]);
+
+    $this->actingAs($admin)->get(route('certificates.download', $certificate))
+        ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+    expect($certificate->fresh()->downloaded_at)->toBeNull();
+});
+
 test('an ambassador sees their released certificate on their portal home', function () {
     $template = readyTemplate(CertificateTemplate::AMBASSADORS);
     $user = User::factory()->role(UserRole::Ambassador)->create();

@@ -110,8 +110,9 @@ class Certificate extends Model
 
     public function isOwnedBy(User $user): bool
     {
-        return ($this->delegate_id && $this->delegate?->user_id === $user->id)
-            || ($this->campus_ambassador_id && $this->ambassador?->user_id === $user->id);
+        // An admin using "view as" has the previewed delegate or ambassador loaded on their account.
+        return ($this->delegate_id && ($this->delegate?->user_id === $user->id || $user->delegate?->id === $this->delegate_id))
+            || ($this->campus_ambassador_id && ($this->ambassador?->user_id === $user->id || $user->ambassador?->id === $this->campus_ambassador_id));
     }
 
     public function isReleased(): bool

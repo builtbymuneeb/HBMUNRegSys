@@ -24,7 +24,8 @@ class CertificateController extends Controller
 
         abort_unless($isStaff || $isOwner, 404);
 
-        if ($isOwner && ! $isStaff && $certificate->downloaded_at === null) {
+        // Only the person themselves counts as a download, not an admin previewing them.
+        if ($isOwner && ! $isStaff && ! $user->isPreviewingRole() && $certificate->downloaded_at === null) {
             $certificate->forceFill(['downloaded_at' => now()])->saveQuietly();
         }
 
