@@ -17,6 +17,8 @@
     @php($next = $sessions->first(fn ($session) => $session->isUpcoming()))
     <div class="grid gap-4 lg:gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div class="flex flex-col gap-4 lg:gap-6">
+            @include('partials.my-certificates', ['user' => $user])
+
             {{-- Allocation --}}
             <div @class(['hb-hero relative overflow-hidden rounded-[20px] p-4 text-white lg:p-6', 'ring-2 ring-white/60' => $fresh['allocation']])>
                 <div class="pointer-events-none absolute -top-12 -right-12 size-44 rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.18),transparent_70%)]"></div>

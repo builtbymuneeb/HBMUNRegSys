@@ -8,6 +8,7 @@
 
 <div class="grid gap-4 lg:gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
     <div class="flex flex-col gap-4 lg:gap-6">
+        @include('partials.my-certificates', ['user' => $ambassador->user ?? auth()->user()])
         @include('partials.ambassador-summary', ['ambassador' => $ambassador])
     </div>
     <section class="flex flex-col gap-2">

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AmbassadorListController;
 use App\Http\Controllers\AmbassadorProofController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CommitteeExportController;
 use App\Http\Controllers\DelegateExportController;
 use App\Http\Controllers\PaymentScreenshotController;
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('view-as', [RolePreviewController::class, 'destroy'])->name('role-preview.destroy');
 
     Route::get('ambassador-proof/{file}', AmbassadorProofController::class)->name('ambassador-proof');
+
+    // Their own certificate once released; staff on the certificates page can open anyone's.
+    Route::get('certificates/{certificate}', [CertificateController::class, 'download'])->name('certificates.download');
 });
 
 Route::middleware(['auth', 'verified', 'can:use-ambassador-portal'])->prefix('ambassador')->name('ambassador.')->group(function () {
@@ -84,6 +88,8 @@ Route::middleware(['auth', 'verified'])->prefix('staff')->name('staff.')->group(
     Route::livewire('announcements', 'pages::staff.announcements')->middleware("can:view-page,'announcements'")->name('announcements');
     Route::livewire('schedule', 'pages::staff.schedule')->middleware("can:view-page,'schedule'")->name('schedule');
     Route::livewire('emails', 'pages::staff.emails')->middleware("can:view-page,'emails'")->name('emails');
+    Route::livewire('certificates', 'pages::staff.certificates')->middleware("can:view-page,'certificates'")->name('certificates');
+    Route::get('certificates/designs/{template}/preview', [CertificateController::class, 'preview'])->middleware("can:view-page,'certificates'")->name('certificates.preview');
 
     Route::middleware("can:view-page,'ambassadors'")->group(function () {
         Route::livewire('ambassadors', 'pages::staff.ambassadors.index')->name('ambassadors');

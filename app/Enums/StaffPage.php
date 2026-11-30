@@ -18,6 +18,7 @@ enum StaffPage: string
     case Schedule = 'schedule';
     case Ambassadors = 'ambassadors';
     case Emails = 'emails';
+    case Certificates = 'certificates';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum StaffPage: string
             self::Schedule => 'Schedule',
             self::Ambassadors => 'Campus ambassadors',
             self::Emails => 'Email log',
+            self::Certificates => 'Certificates',
         };
     }
 
@@ -47,6 +49,7 @@ enum StaffPage: string
             self::Schedule => 'Edit the timetable, room links and what delegates see.',
             self::Ambassadors => 'Add, import and message ambassadors, run tasks and points.',
             self::Emails => 'Nothing to edit; the log is read only.',
+            self::Certificates => 'Upload designs, fix names and emails, email certificates and release them to dashboards.',
         };
     }
 
@@ -74,6 +77,7 @@ enum StaffPage: string
             self::Schedule => ['pages::staff.schedule'],
             self::Ambassadors => ['pages::staff.ambassadors.*'],
             self::Emails => ['pages::staff.emails'],
+            self::Certificates => ['pages::staff.certificates'],
         };
     }
 
@@ -93,6 +97,7 @@ enum StaffPage: string
             self::Schedule => ['staff.schedule'],
             self::Ambassadors => ['staff.ambassadors*'],
             self::Emails => ['staff.emails'],
+            self::Certificates => ['staff.certificates*'],
         };
     }
 

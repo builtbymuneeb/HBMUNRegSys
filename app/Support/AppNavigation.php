@@ -74,6 +74,10 @@ class AppNavigation
             $add('inbox', 'Inbox', 'Inbox', 'inbox', 'staff.inbox', 'staff.inbox*', InboxMessage::visibleTo($user)->unread()->count());
         }
 
+        if ($user->canViewPage(StaffPage::Certificates)) {
+            $add('certificates', 'Certificates', 'Certificates', 'academic-cap', 'staff.certificates', 'staff.certificates*');
+        }
+
         if ($user->canViewPage(StaffPage::Emails)) {
             $add('emails', 'Email log', 'Emails', 'envelope', 'staff.emails', 'staff.emails');
         }
