@@ -21,10 +21,16 @@ class CertificateRenderer
 
     private const PAGE_HEIGHT = 595.28;
 
+    /** How far above the line a name may reach, in multiples of the chosen name size. */
+    private const MAX_ASCENT = 1.9;
+
+    /** Bump when drawing changes, so stored PDFs are made again. */
+    private const VERSION = 2;
+
     public function pdf(Certificate $certificate): string
     {
         $template = $certificate->template;
-        $path = 'certificates/'.$certificate->id.'-'.substr(md5($certificate->name.'|'.$template->version()), 0, 12).'.pdf';
+        $path = 'certificates/'.$certificate->id.'-'.substr(md5(self::VERSION.'|'.$certificate->name.'|'.$template->version()), 0, 12).'.pdf';
         $disk = Storage::disk('local');
 
         if ($disk->exists($path)) {
@@ -94,8 +100,18 @@ class CertificateRenderer
             $textWidth = $this->textWidth($font, $size, $name);
         }
 
+        // Script fonts have capitals with tall swashes; shrink a name whose tallest letter
+        // would reach higher than the line above could allow.
+        $maxAscent = self::MAX_ASCENT * $template->name_size * $height;
         $box = imagettfbbox($size, 0, $font, $name);
-        $x = (int) round($template->name_x * $width - $textWidth / 2 - $box[0]);
+        $ascent = -min($box[5], $box[7]);
+        if ($ascent > $maxAscent) {
+            $size *= $maxAscent / $ascent;
+            $textWidth = $this->textWidth($font, $size, $name);
+            $box = imagettfbbox($size, 0, $font, $name);
+        }
+
+        $x =(int) round($template->name_x * $width - $textWidth / 2 - $box[0]);
         $y = (int) round($template->name_y * $height);
 
         [$r, $g, $b] = sscanf(ltrim($template->name_color, '#'), '%02x%02x%02x');
