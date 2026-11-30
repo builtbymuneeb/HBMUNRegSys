@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Draws a name onto a certificate design and saves it as a JPEG or a one-page PDF.
+ * Draws a name onto a certificate design and saves it as a one-page PDF, a PNG or a
+ * smaller JPEG for the dashboard.
  *
- * Uses only GD, so nothing new needs installing on the server. Finished PDFs are kept
+ * Uses only GD, so nothing new needs installing on the server. Finished files are kept
  * in storage and reused until the name or the design changes.
  */
 class CertificateRenderer
@@ -27,27 +28,60 @@ class CertificateRenderer
     /** Bump when drawing changes, so stored PDFs are made again. */
     private const VERSION = 2;
 
+    /** Width of the image shown on the dashboard. */
+    private const PREVIEW_WIDTH = 1200;
+
     public function pdf(Certificate $certificate): string
     {
-        $template = $certificate->template;
-        $path = 'certificates/'.$certificate->id.'-'.substr(md5(self::VERSION.'|'.$certificate->name.'|'.$template->version()), 0, 12).'.pdf';
+        return $this->stored($certificate, 'pdf', fn () => self::wrapJpeg($this->jpeg($certificate->template, $certificate->name, 92)));
+    }
+
+    /**
+     * Full size PNG, for sharing on stories and the like.
+     */
+    public function png(Certificate $certificate): string
+    {
+        return $this->stored($certificate, 'png', function () use ($certificate) {
+            ob_start();
+            imagepng($this->draw($certificate->template, $certificate->name), null, 6);
+
+            return (string) ob_get_clean();
+        });
+    }
+
+    /**
+     * A lighter JPEG for showing the certificate on the dashboard.
+     */
+    public function preview(Certificate $certificate): string
+    {
+        return $this->stored($certificate, 'jpg', fn () => $this->jpeg($certificate->template, $certificate->name, 85, self::PREVIEW_WIDTH));
+    }
+
+    /**
+     * Each file is kept in storage and reused until the name or the design changes.
+     */
+    private function stored(Certificate $certificate, string $extension, \Closure $make): string
+    {
+        $stamp = $certificate->id.'-'.substr(md5(self::VERSION.'|'.$certificate->name.'|'.$certificate->template->version()), 0, 12);
+        $path = "certificates/{$stamp}.{$extension}";
         $disk = Storage::disk('local');
 
         if ($disk->exists($path)) {
             return (string) $disk->get($path);
         }
 
-        // Older copies of this certificate (before a name fix) are no longer needed.
+        // Older copies of this certificate (before a name fix or a design change) are no longer needed.
         foreach ($disk->files('certificates') as $old) {
-            if (str_starts_with(basename($old), $certificate->id.'-')) {
+            $name = basename($old);
+            if (str_starts_with($name, $certificate->id.'-') && ! str_starts_with($name, $stamp.'.')) {
                 $disk->delete($old);
             }
         }
 
-        $pdf = self::wrapJpeg($this->jpeg($template, $certificate->name, 92));
-        $disk->put($path, $pdf);
+        $bytes = $make();
+        $disk->put($path, $bytes);
 
-        return $pdf;
+        return $bytes;
     }
 
     /**

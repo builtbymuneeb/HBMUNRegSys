@@ -46,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('ambassador-proof/{file}', AmbassadorProofController::class)->name('ambassador-proof');
 
     // Their own certificate once released; staff on the certificates page can open anyone's.
-    Route::get('certificates/{certificate}', [CertificateController::class, 'download'])->name('certificates.download');
+    Route::get('certificates/{certificate}/{format?}', [CertificateController::class, 'download'])->whereIn('format', ['pdf', 'png', 'preview'])->name('certificates.download');
 });
 
 Route::middleware(['auth', 'verified', 'can:use-ambassador-portal'])->prefix('ambassador')->name('ambassador.')->group(function () {

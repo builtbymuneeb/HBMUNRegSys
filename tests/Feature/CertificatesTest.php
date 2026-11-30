@@ -146,6 +146,34 @@ test('people download their own certificate only once it is released', function 
     $this->actingAs($other->user)->get(route('certificates.download', $certificate))->assertNotFound();
 });
 
+test('people see their certificate on the dashboard and can get it as a PNG too', function () {
+    $template = readyTemplate();
+    $delegate = certificateDelegate();
+    $other = certificateDelegate();
+    app(AddCertificateRecipients::class)->handle($template);
+    $certificate = Certificate::where('delegate_id', $delegate->id)->sole();
+    $certificate->update(['released_at' => now()]);
+
+    $this->actingAs($delegate->user)->get(route('dashboard'))
+        ->assertSee(route('certificates.download', [$certificate, 'preview']), false)
+        ->assertSee('data-test="certificate-png"', false)
+        ->assertSee('data-test="certificate-pdf"', false);
+
+    // The dashboard image doesn't count as a download.
+    $this->actingAs($delegate->user)->get(route('certificates.download', [$certificate, 'preview']))
+        ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    expect($certificate->fresh()->downloaded_at)->toBeNull();
+
+    $png = $this->actingAs($delegate->user)->get(route('certificates.download', [$certificate, 'png']));
+    $png->assertOk()->assertHeader('Content-Type', 'image/png');
+    expect(str_starts_with($png->getContent(), "\x89PNG"))->toBeTrue()
+        ->and($png->headers->get('Content-Disposition'))->toContain('.png')
+        ->and($certificate->fresh()->downloaded_at)->not->toBeNull();
+
+    $this->actingAs($other->user)->get(route('certificates.download', [$certificate, 'png']))->assertNotFound();
+    $this->actingAs($delegate->user)->get('/certificates/'.$certificate->id.'/gif')->assertNotFound();
+});
+
 test('an admin viewing as a delegate sees that delegate’s certificate', function () {
     $template = readyTemplate();
     $delegate = certificateDelegate();

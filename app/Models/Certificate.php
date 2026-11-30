@@ -154,9 +154,9 @@ class Certificate extends Model
         return $this->name !== $this->original_name;
     }
 
-    public function fileName(): string
+    public function fileName(string $extension = 'pdf'): string
     {
-        return Str::slug(config('conference.name').' '.$this->template->title.' '.$this->name).'.pdf';
+        return Str::slug(config('conference.name').' '.$this->template->title.' '.$this->name).'.'.$extension;
     }
 
     /**

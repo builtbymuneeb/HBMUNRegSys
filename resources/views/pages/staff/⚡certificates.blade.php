@@ -485,7 +485,7 @@ new #[Title('Certificates')] class extends Component {
                 <div class="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                     <div class="flex flex-col gap-2">
                         @if ($this->previewUrl)
-                            <div x-data class="relative cursor-crosshair overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">
+                            <div x-data style="cursor: crosshair" class="relative overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">
                                 <img src="{{ $this->previewUrl }}" alt="{{ __('Preview') }}" class="block w-full select-none" wire:loading.class="opacity-60" data-test="certificate-preview"
                                     x-on:click="const r = $el.getBoundingClientRect(); $wire.placeName((event.clientX - r.left) / r.width, (event.clientY - r.top) / r.height)" />
                                 <div class="pointer-events-none absolute h-px bg-red-500/70" style="left: {{ ($template->name_x - $template->name_max_width / 2) * 100 }}%; width: {{ $template->name_max_width * 100 }}%; top: {{ $template->name_y * 100 }}%"></div>
@@ -493,7 +493,7 @@ new #[Title('Certificates')] class extends Component {
                             <flux:text class="text-xs">{{ __('Click where the middle of the name should sit (on the line). The red line shows the widest a name may get; longer names shrink to fit.') }}</flux:text>
                             <flux:input wire:model.live.debounce.600ms="previewName" size="sm" :placeholder="__('Try a name…')" icon="pencil" />
                         @else
-                            <div class="flex aspect-[1.414] items-center justify-center rounded-lg border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-white/15">
+                            <div style="aspect-ratio: 1.414" class="flex items-center justify-center rounded-lg border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-white/15">
                                 {{ __('The preview appears once the design and font are uploaded.') }}
                             </div>
                         @endif
@@ -542,7 +542,7 @@ new #[Title('Certificates')] class extends Component {
         </flux:text>
 
         <div class="flex flex-wrap items-end gap-3">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Name, email, phone, committee…')" class="min-w-60 flex-1" />
+            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Name, email, phone, committee…')" class="flex-1" style="min-width: 15rem" />
             <flux:select wire:model.live="show" class="max-w-52">
                 <flux:select.option value="">{{ __('Everyone') }}</flux:select.option>
                 <flux:select.option value="check">{{ __('Needs checking') }}</flux:select.option>

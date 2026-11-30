@@ -13,10 +13,11 @@ use Illuminate\Support\Facades\Auth;
 class CertificateController extends Controller
 {
     /**
-     * A delegate or ambassador downloading their own released certificate. Staff who can
-     * see the certificates page can open anyone's, released or not.
+     * A delegate or ambassador getting their own released certificate: the PDF, a PNG to
+     * share, or the smaller image shown on their dashboard. Staff who can see the
+     * certificates page can open anyone's, released or not.
      */
-    public function download(Certificate $certificate, CertificateRenderer $renderer): Response
+    public function download(Certificate $certificate, CertificateRenderer $renderer, string $format = 'pdf'): Response
     {
         $user = Auth::user();
         $isStaff = $user->canViewPage(StaffPage::Certificates);
@@ -24,14 +25,25 @@ class CertificateController extends Controller
 
         abort_unless($isStaff || $isOwner, 404);
 
+        $certificate->load('template');
+
+        if ($format === 'preview') {
+            return response($renderer->preview($certificate), 200, [
+                'Content-Type' => 'image/jpeg',
+                'Cache-Control' => 'private, max-age=600',
+            ]);
+        }
+
         // Only the person themselves counts as a download, not an admin previewing them.
         if ($isOwner && ! $isStaff && ! $user->isPreviewingRole() && $certificate->downloaded_at === null) {
             $certificate->forceFill(['downloaded_at' => now()])->saveQuietly();
         }
 
-        return response($renderer->pdf($certificate->load('template')), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => ($isStaff && ! $isOwner ? 'inline' : 'attachment').'; filename="'.$certificate->fileName().'"',
+        $isPng = $format === 'png';
+
+        return response($isPng ? $renderer->png($certificate) : $renderer->pdf($certificate), 200, [
+            'Content-Type' => $isPng ? 'image/png' : 'application/pdf',
+            'Content-Disposition' => ($isStaff && ! $isOwner && ! $isPng ? 'inline' : 'attachment').'; filename="'.$certificate->fileName($isPng ? 'png' : 'pdf').'"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
