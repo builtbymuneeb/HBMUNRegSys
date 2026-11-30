@@ -89,9 +89,15 @@ class Certificate extends Model
      */
     public function scopeOwnedBy(Builder $query, User $user): void
     {
+        // An admin using "view as" has the previewed delegate or ambassador loaded on their account.
+        $delegateId = $user->delegate?->id;
+        $ambassadorId = $user->ambassador?->id;
+
         $query->where(fn (Builder $query) => $query
             ->whereHas('delegate', fn (Builder $query) => $query->where('user_id', $user->id))
-            ->orWhereHas('ambassador', fn (Builder $query) => $query->where('user_id', $user->id)));
+            ->orWhereHas('ambassador', fn (Builder $query) => $query->where('user_id', $user->id))
+            ->when($delegateId, fn (Builder $query) => $query->orWhere('delegate_id', $delegateId))
+            ->when($ambassadorId, fn (Builder $query) => $query->orWhere('campus_ambassador_id', $ambassadorId)));
     }
 
     /**

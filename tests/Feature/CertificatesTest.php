@@ -146,6 +146,18 @@ test('people download their own certificate only once it is released', function 
     $this->actingAs($other->user)->get(route('certificates.download', $certificate))->assertNotFound();
 });
 
+test('an admin viewing as a delegate sees that delegate’s certificate', function () {
+    $template = readyTemplate();
+    $delegate = certificateDelegate();
+    app(AddCertificateRecipients::class)->handle($template);
+    Certificate::query()->update(['released_at' => now()]);
+    $admin = certificateStaff(UserRole::Admin);
+    $admin->setRelation('delegate', $delegate);
+
+    expect(Certificate::ownedBy($admin)->released()->pluck('delegate_id')->all())->toBe([$delegate->id])
+        ->and(Certificate::ownedBy(certificateStaff(UserRole::Admin))->count())->toBe(0);
+});
+
 test('an ambassador sees their released certificate on their portal home', function () {
     $template = readyTemplate(CertificateTemplate::AMBASSADORS);
     $user = User::factory()->role(UserRole::Ambassador)->create();
